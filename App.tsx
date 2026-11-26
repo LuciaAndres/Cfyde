@@ -9,10 +9,12 @@ import Collection from './Screens/Collection';
 import Inventory from './Screens/InventoryScreen';
 import MapScreen from './Screens/MapScreen';
 import EncounterScreen from './Screens/EncounterScreen'; 
+import MissionsScreen from './Screens/MissionsScreen';
 
 import { InventoryProvider } from './Context/InventoryContext';
 import { CapturedBeastsProvider } from './Context/CapturedBeastsContext';
 import { PlayerProvider } from './Context/PlayerContext'; 
+import { MissionsProvider } from './Context/MissionsContext';
 
 import type { RootStackParamList } from './types';
 
@@ -77,7 +79,7 @@ function MainTabs() {
           />
          )
         }}
-      />
+      />      
     </Tab.Navigator>
   );
 }
@@ -86,14 +88,17 @@ export default function App() {
   return (
     <PlayerProvider>
       <InventoryProvider>
-        <CapturedBeastsProvider>
-          <NavigationContainer>
-            <Stack.Navigator screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="MainTabs" component={MainTabs} />
-              <Stack.Screen name="Encounter" component={EncounterScreen} />
-            </Stack.Navigator>
-          </NavigationContainer>
-        </CapturedBeastsProvider>
+        <MissionsProvider>
+          <CapturedBeastsProvider>
+            <NavigationContainer>
+              <Stack.Navigator screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="MainTabs" component={MainTabs} />
+                <Stack.Screen name="Encounter" component={EncounterScreen} />
+                <Stack.Screen name="Missions" component={MissionsScreen} />
+              </Stack.Navigator>
+            </NavigationContainer>
+          </CapturedBeastsProvider>
+        </MissionsProvider>
       </InventoryProvider>
     </PlayerProvider>
   );

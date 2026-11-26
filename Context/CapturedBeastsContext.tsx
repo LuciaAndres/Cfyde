@@ -1,5 +1,6 @@
 
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { CapturedBeast } from '../Data/beasts';
 import { beasts } from '../Data/beasts';
 
@@ -18,6 +19,65 @@ export function CapturedBeastsProvider({ children }: { children: ReactNode }) {
             quantity: 0
         }))
     );
+
+    const [isLoaded, setIsLoaded] = useState(false);
+
+    // Load saved captured beasts
+    useEffect(() => {
+        const loadCapturedBeasts = async () => {
+            try {
+                const savedData = await AsyncStorage.getItem('capturedBeasts');
+
+                if (savedData !== null) {
+                    const data: CapturedBeast[] = JSON.parse(savedData);
+
+                    if (Array.isArray(data)) {
+                        setCapturedBeasts(
+                            beasts.map(beast => {
+                                const savedBeast = data.find(
+                                    item => item.id === beast.id
+                                );
+
+                                return {
+                                    id: beast.id,
+                                    quantity:
+                                        Number.isInteger(savedBeast?.quantity) &&
+                                        savedBeast.quantity >= 0
+                                            ? savedBeast.quantity
+                                            : 0
+                                };
+                            })
+                        );
+                    }
+                }
+            } catch (error) {
+                console.log('Error loading captured beasts:', error);
+            } finally {
+                setIsLoaded(true);
+            }
+        };
+
+        loadCapturedBeasts();
+    }, []);
+
+    // Save captured beasts
+    useEffect(() => {
+        if (!isLoaded) return;
+
+        const saveCapturedBeasts = async () => {
+            try {
+                await AsyncStorage.setItem(
+                    'capturedBeasts',
+                    JSON.stringify(capturedBeasts)
+                );
+            } catch (error) {
+                console.log('Error saving captured beasts:', error);
+            }
+        };
+
+        saveCapturedBeasts();
+    }, [capturedBeasts, isLoaded]);
+
     const addCapturedBeast = (id: string) => {
         setCapturedBeasts(prev =>
             prev.map(beast =>
@@ -29,8 +89,10 @@ export function CapturedBeastsProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <CapturedBeastsContext.Provider value={{ capturedBeasts, addCapturedBeast }}>
-            {children}
+        <CapturedBeastsContext.Provider
+            value={{ capturedBeasts, addCapturedBeast }}
+        >
+            {isLoaded ? children : null}
         </CapturedBeastsContext.Provider>
     );
 }

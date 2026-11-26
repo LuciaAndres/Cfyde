@@ -10,6 +10,7 @@ import { Host, BottomSheet, RNHostView } from '@expo/ui';
 import { useInventory } from '../Context/InventoryContext';
 import { useCapturedBeasts } from '../Context/CapturedBeastsContext';
 import { usePlayer } from '../Context/PlayerContext';
+import { useMissions } from '../Context/MissionsContext';
 
 
 export default function EncounterScreen({ navigation }: RootStackScreenProps<'Encounter'>){
@@ -29,6 +30,8 @@ export default function EncounterScreen({ navigation }: RootStackScreenProps<'En
   const [itemUsed, setItemUsed] = useState(false);
 
   const{addXp}= usePlayer();  
+
+  const { recordCapture } = useMissions();
 
   const selectItem = (item: Item) => {
     setSelectedItem(item);
@@ -52,6 +55,10 @@ export default function EncounterScreen({ navigation }: RootStackScreenProps<'En
     if (success) {
       addCapturedBeast(selectedBeast.id);
       addXp(20);
+       recordCapture(
+        selectedBeast.id,
+        selectedBeast.rareza
+      );
       Alert.alert('Capture successful!',`You captured ${selectedBeast.name}!`,[
         {
           text: 'OK',
@@ -59,7 +66,7 @@ export default function EncounterScreen({ navigation }: RootStackScreenProps<'En
         }
       ]);
     } else {
-        Alert.alert('Capture failed!',`You captured ${selectedBeast.name}!`,[
+        Alert.alert('Capture failed!',`${selectedBeast.name} escaped!`,[
           {
             text: 'OK',
             onPress: () => navigation.goBack()

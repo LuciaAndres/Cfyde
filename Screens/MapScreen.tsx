@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { StyleSheet, View, Text , Alert} from 'react-native';
 import * as Location from 'expo-location';
 import MapView, { Marker } from 'react-native-maps';
@@ -7,35 +7,23 @@ import type { RootStackScreenProps } from './types';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from './types';
-
+import { getDistance, computeDestinationPoint } from 'geolib';
+import { useMissions } from '../Context/MissionsContext';
 
 const MaxDistance = 75;
 
-function calculateDistance(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number
-) {
-  const R = 6371000;
+type EncounterPoint = {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  description: string;
+  type: string;
+};
 
-  const toRad = (value: number) => (value * Math.PI) / 180;
-
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) *
-    Math.cos(toRad(lat2)) *
-    Math.sin(dLon / 2) ** 2;
-
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-  return R * c;
-}
 
 export default function MapScreen() {
+  
   const [location, setLocation] =
     useState<Location.LocationObject | null>(null);
   
@@ -44,40 +32,90 @@ export default function MapScreen() {
     
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
+  const { recordExploration } = useMissions();
+  
   useEffect(() => {
-    const getLocation = async () => {
-      const { status } =
-        await Location.requestForegroundPermissionsAsync();
+    let isMounted = true;
+    let locationSubscription: Location.LocationSubscription | null = null;
 
+    const startLocationUpdates = async () => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
+        if (isMounted) {
+          Alert.alert(
+            'Location permission',
+            'Cfyde needs your location to generate encounters.'
+          );
+        }
         return;
       }
+        // Get the initial position
       const currentLocation =
         await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
+          accuracy: Location.Accuracy.High,
         });
 
-      setLocation(currentLocation);
-    };
+        if (!isMounted) return;
 
-    getLocation();
+        setLocation(currentLocation);
+
+        // Start receiving location updates
+        locationSubscription = await Location.watchPositionAsync(
+        {
+          accuracy: Location.Accuracy.High,
+          timeInterval: 5000,
+          distanceInterval: 5,
+        },
+        (newLocation) => {
+          if (isMounted) {
+            setLocation(newLocation);
+          }
+        }
+      );
+
+      if (!isMounted) {
+        locationSubscription.remove();
+      }
+    } catch (error) {
+      if (isMounted) {
+        Alert.alert(
+         'Location error',
+         'Unable to update your location.'
+        );
+      }
+    }
+  };
+
+  startLocationUpdates();
+  // Stop GPS updates when leaving the screen
+  return () => {
+    isMounted = false;
+    locationSubscription?.remove();
+  };
   }, []);
 
-  const encounter = (point: typeof explorationPoints[number]) => {
+
+  const encounter = (point: EncounterPoint) => {
     if (!location) {
       Alert.alert("Oh no!", "Unable to find your location.");
       return;
     }
 
-    const distance = calculateDistance(
-      location.coords.latitude,
-      location.coords.longitude,
-      point.latitude,
-      point.longitude
-    );
+    const distance = getDistance(
+    {
+      latitude: location.coords.latitude,
+      longitude: location.coords.longitude,
+    },
+    {
+      latitude: point.latitude,
+      longitude: point.longitude,
+    }
+  );
 
     if (distance <= MaxDistance) {
-      navigation.navigate('Encounter'); 
+      recordExploration(point.id);
+      navigation.navigate('Encounter');
     } else {
       Alert.alert("Oh no!", "You are too far away.");
     }
