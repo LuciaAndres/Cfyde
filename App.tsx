@@ -16,6 +16,8 @@ import { CapturedBeastsProvider } from './Context/CapturedBeastsContext';
 import { PlayerProvider } from './Context/PlayerContext'; 
 import { MissionsProvider } from './Context/MissionsContext';
 
+import CreatureResearchScreen from './Screens/CreatureResearchScreen';
+
 import type { RootStackParamList } from './types';
 
 const Tab = createBottomTabNavigator();
@@ -95,6 +97,7 @@ export default function App() {
                 <Stack.Screen name="MainTabs" component={MainTabs} />
                 <Stack.Screen name="Encounter" component={EncounterScreen} />
                 <Stack.Screen name="Missions" component={MissionsScreen} />
+                <Stack.Screen name="CreatureResearch" component={CreatureResearchScreen} />
               </Stack.Navigator>
             </NavigationContainer>
           </CapturedBeastsProvider>

@@ -84,6 +84,14 @@ export default function HomeScreen() {
                         View all missions
                     </Text>
                 </Pressable>
+                                <Pressable
+                    style={styles.researchButton}
+                    onPress={() => navigation.navigate('CreatureResearch')}
+                >
+                    <Text style={styles.missionsButtonText}>
+                        Creature Research
+                    </Text>
+                </Pressable>
             </View>
         </ScrollView>
     );
@@ -211,5 +219,12 @@ const styles = StyleSheet.create({
     missionsButtonText: {
         color: '#FFFFFF',
         fontWeight: 'bold',
+    },
+    researchButton: {
+        backgroundColor: '#536B4F',
+        padding: 14,
+        borderRadius: 12,
+        alignItems: 'center',
+        marginTop: 12,
     },
 });

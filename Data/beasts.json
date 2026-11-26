@@ -28,8 +28,8 @@
     "id": "4",
     "name": "Pretty Reindeer",
     "probability": 30,
-    "type": "",
-    "description": "Snow",
+    "type": "Snow",
+    "description": "",
     "rareza": "Rare"
   },
   {
