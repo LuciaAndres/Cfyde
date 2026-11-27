@@ -20,12 +20,6 @@ import CreatureResearchScreen from './Screens/CreatureResearchScreen';
 
 import type { RootStackParamList } from './types';
 
-import { app } from './firebaseConfig';
-
-import { getDatabase, ref, push } from "firebase/database";
-
-
-const database = getDatabase(app);
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator<RootStackParamList>();
