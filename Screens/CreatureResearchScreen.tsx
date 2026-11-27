@@ -222,6 +222,11 @@ const styles = StyleSheet.create({
         padding: 12,
         marginBottom: 12,
     },
+    filterTitle: {
+        fontWeight: 'bold',
+        marginTop: 8,
+        marginBottom: 5,
+    },
     filterButton: {
         width: 105,
         height: 36,
