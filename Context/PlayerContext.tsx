@@ -1,6 +1,17 @@
-import { createContext, useContext, useState, useEffect, ReactNode} from 'react';
+
+import {
+    createContext,
+    useContext,
+    useState,
+    useEffect,
+    ReactNode
+} from 'react';
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import { auth, db } from '../firebaseConfig';
+
+import { onAuthStateChanged } from 'firebase/auth';
 
 import {
     doc,
@@ -11,7 +22,7 @@ import {
 type PlayerContextType = {
     xp: number;
     level: number;
-    addXp: (xp: number) => void;
+    addXp: (amount: number) => void;
 };
 
 type PlayerData = {
@@ -22,32 +33,47 @@ type PlayerData = {
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
+
     const [playerData, setPlayerData] = useState<PlayerData>({
         xp: 0,
         level: 1
     });
 
-    const [isLoaded, setIsLoaded] = useState(false);
-    const [canSave, setCanSave] = useState(false);
+    const [userId, setUserId] = useState<string | null>(null);
+    const [authReady, setAuthReady] = useState(false);
+    const [loadedKey, setLoadedKey] = useState<string | null>(null);
 
-    // Identify whether the player is logged in
-    const userId = auth.currentUser?.uid ?? null;
+    // Detect Firebase authentication state
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, (user) => {
+            setUserId(user ? user.uid : null);
+            setAuthReady(true);
+        });
+
+        return unsubscribe;
+    }, []);
+
+    const storageKey = userId ?? 'guest';
 
     // Load player data
     useEffect(() => {
+        if (!authReady) return;
+
         let active = true;
 
         const loadPlayerData = async () => {
+            setLoadedKey(null);
+
             try {
                 let savedData: PlayerData | null = null;
 
                 if (userId) {
                     // Registered user: load from Firestore
                     const playerRef = doc(db, 'users', userId);
-                    const playerSnapshot = await getDoc(playerRef);
+                    const snapshot = await getDoc(playerRef);
 
-                    if (playerSnapshot.exists()) {
-                        savedData = playerSnapshot.data().playerData ?? null;
+                    if (snapshot.exists()) {
+                        savedData = snapshot.data().playerData ?? null;
                     }
                 } else {
                     // Guest: load from AsyncStorage
@@ -68,16 +94,17 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
                     savedData.level >= 1
                 ) {
                     setPlayerData(savedData);
+                } else {
+                    setPlayerData({
+                        xp: 0,
+                        level: 1
+                    });
                 }
 
-                setCanSave(true);
+                setLoadedKey(storageKey);
 
             } catch (error) {
                 console.log('Error loading player data:', error);
-            } finally {
-                if (active) {
-                    setIsLoaded(true);
-                }
             }
         };
 
@@ -86,11 +113,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         return () => {
             active = false;
         };
-    }, [userId]);
+
+    }, [authReady, userId]);
 
     // Save player data
     useEffect(() => {
-        if (!isLoaded || !canSave) return;
+        if (!authReady || loadedKey !== storageKey) return;
 
         const savePlayerData = async () => {
             try {
@@ -103,6 +131,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
                         { playerData },
                         { merge: true }
                     );
+
                 } else {
                     // Guest: save to AsyncStorage
                     await AsyncStorage.setItem(
@@ -110,6 +139,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
                         JSON.stringify(playerData)
                     );
                 }
+
             } catch (error) {
                 console.log('Error saving player data:', error);
             }
@@ -117,7 +147,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
         savePlayerData();
 
-    }, [playerData, isLoaded, canSave, userId]);
+    }, [playerData, authReady, loadedKey, userId]);
 
     // Add XP and calculate level
     const addXp = (amount: number) => {
@@ -144,7 +174,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
                 addXp
             }}
         >
-            {isLoaded ? children : null}
+            {loadedKey === storageKey ? children : null}
         </PlayerContext.Provider>
     );
 }
