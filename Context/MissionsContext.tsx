@@ -1,9 +1,28 @@
 
-import { createContext, useContext, useState, useRef, useEffect, ReactNode } from 'react';
+import {
+    createContext,
+    useContext,
+    useState,
+    useRef,
+    useEffect,
+    ReactNode
+} from 'react';
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import { missions } from '../Data/missions';
 import { usePlayer } from './PlayerContext';
 import { useInventory } from './InventoryContext';
+
+import { auth, db } from '../firebaseConfig';
+
+import { onAuthStateChanged } from 'firebase/auth';
+
+import {
+    doc,
+    getDoc,
+    setDoc
+} from 'firebase/firestore';
 
 type MissionsContextType = {
     progress: Record<string, number>;
@@ -25,6 +44,7 @@ type MissionsData = {
 const MissionsContext = createContext<MissionsContextType | undefined>(undefined);
 
 export function MissionsProvider({ children }: { children: ReactNode }) {
+
     const { addXp } = usePlayer();
     const { addItem } = useInventory();
 
@@ -39,51 +59,120 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
     const [capturedSpecies, setCapturedSpecies] = useState<string[]>([]);
     const [discoveredPoints, setDiscoveredPoints] = useState<string[]>([]);
 
-    const [isLoaded, setIsLoaded] = useState(false);
+    const [userId, setUserId] = useState<string | null>(null);
+    const [authReady, setAuthReady] = useState(false);
+    const [loadedKey, setLoadedKey] = useState<string | null>(null);
+
     const claimingRef = useRef<string[]>([]);
 
-    // Load saved missions data
+    // Detect Firebase authentication state
     useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, (user) => {
+            setUserId(user ? user.uid : null);
+            setAuthReady(true);
+        });
+
+        return unsubscribe;
+    }, []);
+
+    const storageKey = userId ?? 'guest';
+
+    // Load missions data
+    useEffect(() => {
+        if (!authReady) return;
+
+        let active = true;
+
         const loadMissionsData = async () => {
+            setLoadedKey(null);
+            claimingRef.current = [];
+
             try {
-                const savedData = await AsyncStorage.getItem('missionsData');
+                let savedData: MissionsData | null = null;
 
-                if (savedData !== null) {
-                    const data: MissionsData = JSON.parse(savedData);
+                if (userId) {
+                    // Registered user: load from Firestore
+                    const userRef = doc(db, 'users', userId);
+                    const snapshot = await getDoc(userRef);
 
-                    if (data.progress && typeof data.progress === 'object') {
-                        setProgress(data.progress);
+                    if (snapshot.exists()) {
+                        savedData = snapshot.data().missionsData ?? null;
                     }
 
-                    if (Array.isArray(data.claimedMissions)) {
-                        setClaimedMissions(data.claimedMissions);
-                    }
+                } else {
+                    // Guest: load from AsyncStorage
+                    const storedData = await AsyncStorage.getItem('missionsData');
 
-                    if (Array.isArray(data.activeMissions)) {
-                        setActiveMissions(data.activeMissions);
-                    }
-
-                    if (Array.isArray(data.capturedSpecies)) {
-                        setCapturedSpecies(data.capturedSpecies);
-                    }
-
-                    if (Array.isArray(data.discoveredPoints)) {
-                        setDiscoveredPoints(data.discoveredPoints);
+                    if (storedData !== null) {
+                        savedData = JSON.parse(storedData);
                     }
                 }
+
+                if (!active) return;
+
+                if (savedData && typeof savedData === 'object') {
+
+                    setProgress(
+                        savedData.progress &&
+                        typeof savedData.progress === 'object'
+                            ? savedData.progress
+                            : {}
+                    );
+
+                    setClaimedMissions(
+                        Array.isArray(savedData.claimedMissions)
+                            ? savedData.claimedMissions
+                            : []
+                    );
+
+                    setActiveMissions(
+                        Array.isArray(savedData.activeMissions)
+                            ? savedData.activeMissions
+                            : [missions[0].id, missions[1].id]
+                    );
+
+                    setCapturedSpecies(
+                        Array.isArray(savedData.capturedSpecies)
+                            ? savedData.capturedSpecies
+                            : []
+                    );
+
+                    setDiscoveredPoints(
+                        Array.isArray(savedData.discoveredPoints)
+                            ? savedData.discoveredPoints
+                            : []
+                    );
+
+                } else {
+                    // No saved missions: initialize defaults
+                    setProgress({});
+                    setClaimedMissions([]);
+                    setActiveMissions([
+                        missions[0].id,
+                        missions[1].id
+                    ]);
+                    setCapturedSpecies([]);
+                    setDiscoveredPoints([]);
+                }
+
+                setLoadedKey(storageKey);
+
             } catch (error) {
                 console.log('Error loading missions data:', error);
-            } finally {
-                setIsLoaded(true);
             }
         };
 
         loadMissionsData();
-    }, []);
+
+        return () => {
+            active = false;
+        };
+
+    }, [authReady, userId]);
 
     // Save missions data
     useEffect(() => {
-        if (!isLoaded) return;
+        if (!authReady || loadedKey !== storageKey) return;
 
         const saveMissionsData = async () => {
             try {
@@ -95,28 +184,46 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
                     discoveredPoints
                 };
 
-                await AsyncStorage.setItem(
-                    'missionsData',
-                    JSON.stringify(data)
-                );
+                if (userId) {
+                    // Registered user: save to Firestore
+                    const userRef = doc(db, 'users', userId);
+
+                    await setDoc(
+                        userRef,
+                        { missionsData: data },
+                        { merge: true }
+                    );
+
+                } else {
+                    // Guest: save to AsyncStorage
+                    await AsyncStorage.setItem(
+                        'missionsData',
+                        JSON.stringify(data)
+                    );
+                }
+
             } catch (error) {
                 console.log('Error saving missions data:', error);
             }
         };
 
         saveMissionsData();
+
     }, [
         progress,
         claimedMissions,
         activeMissions,
         capturedSpecies,
         discoveredPoints,
-        isLoaded
+        authReady,
+        loadedKey,
+        userId
     ]);
 
+    // Record a successful creature capture
     const recordCapture = (beastId: string, rarity: string) => {
 
-        // First Encounter: count every successful capture.
+        // First Encounter: count every successful capture
         if (activeMissions.includes('first-encounter')) {
             setProgress(prev => ({
                 ...prev,
@@ -124,12 +231,13 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
             }));
         }
 
-        // Creature Collector: count each species only once.
+        // Creature Collector: count each species only once
         if (
             activeMissions.includes('creature-collector') &&
             !capturedSpecies.includes(beastId)
         ) {
             const updatedSpecies = [...capturedSpecies, beastId];
+
             setCapturedSpecies(updatedSpecies);
 
             setProgress(prev => ({
@@ -138,7 +246,7 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
             }));
         }
 
-        // Rare Discovery: capture a Rare or Extra Rare creature.
+        // Rare Discovery: capture a Rare or Extra Rare creature
         if (
             activeMissions.includes('rare-discovery') &&
             (rarity === 'Rare' || rarity === 'Extra Rare')
@@ -150,7 +258,9 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
         }
     };
 
+    // Record a newly discovered exploration point
     const recordExploration = (pointId: string) => {
+
         if (
             !activeMissions.includes('the-explorer') ||
             discoveredPoints.includes(pointId)
@@ -159,6 +269,7 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
         }
 
         const updatedPoints = [...discoveredPoints, pointId];
+
         setDiscoveredPoints(updatedPoints);
 
         setProgress(prev => ({
@@ -167,7 +278,9 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
         }));
     };
 
+    // Claim a mission reward
     const claimReward = (missionId: string) => {
+
         const mission = missions.find(item => item.id === missionId);
 
         if (!mission) return;
@@ -179,7 +292,7 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
 
         if (currentProgress < mission.objective) return;
 
-        // Prevent the reward from being claimed twice.
+        // Prevent duplicate rewards
         claimingRef.current.push(missionId);
 
         addXp(mission.reward);
@@ -190,8 +303,9 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
 
         setClaimedMissions(prev => [...prev, missionId]);
 
-        // Remove the claimed mission and unlock the next one.
+        // Remove the completed mission and unlock the next one
         setActiveMissions(prev => {
+
             const remainingMissions = prev.filter(id => id !== missionId);
 
             const nextMission = missions.find(
@@ -220,7 +334,7 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
                 claimReward,
             }}
         >
-            {isLoaded ? children : null}
+            {loadedKey === storageKey ? children : null}
         </MissionsContext.Provider>
     );
 }
