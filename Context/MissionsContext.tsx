@@ -42,6 +42,7 @@ type MissionsData = {
     capturedSpecies: string[];
     discoveredPoints: string[];
     completedPoints: string[];
+    rareCaptures: number;
 };
 
 const MissionsContext = createContext<MissionsContextType | undefined>(undefined);
@@ -55,13 +56,16 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
     const [claimedMissions, setClaimedMissions] = useState<string[]>([]);
 
     const [activeMissions, setActiveMissions] = useState<string[]>([
-        missions[0].id,
-        missions[1].id,
+        'first-encounter',
+        'the-explorer',
+        'creature-collector',
+        'rare-discovery',
     ]);
 
     const [capturedSpecies, setCapturedSpecies] = useState<string[]>([]);
     const [discoveredPoints, setDiscoveredPoints] = useState<string[]>([]);
     const [completedPoints, setCompletedPoints] = useState<string[]>([]);
+    const [rareCaptures, setRareCaptures] = useState(0);
 
     const [userId, setUserId] = useState<string | null>(null);
     const [authReady, setAuthReady] = useState(false);
@@ -116,6 +120,11 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
 
                 if (savedData && typeof savedData === 'object') {
 
+                    setRareCaptures(
+                        typeof savedData.rareCaptures === 'number'
+                            ? savedData.rareCaptures
+                            : (savedData.progress?.['rare-discovery'] > 0 ? 1 : 0)
+                    );
                     setProgress(
                         savedData.progress &&
                         typeof savedData.progress === 'object'
@@ -157,7 +166,7 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
                     // No saved missions: initialize defaults
                     setProgress({});
                     setClaimedMissions([]);
-
+                    setRareCaptures(0);
                     setActiveMissions([
                         missions[0].id,
                         missions[1].id
@@ -195,6 +204,7 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
                     activeMissions,
                     capturedSpecies,
                     discoveredPoints,
+                    rareCaptures,
                     completedPoints
                 };
 
@@ -237,59 +247,81 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
 
     // Record a successful creature capture
     const recordCapture = (beastId: string, rarity: string) => {
+        // Normal creature capture missions
+        if (rarity === 'Normal') {
+            const captureMission = missions.find(
+                mission =>
+                    mission.type === 'capture' &&
+                    activeMissions.includes(mission.id)
+            );
 
-        // First Encounter: count every successful capture
-        if (activeMissions.includes('first-encounter')) {
-            setProgress(prev => ({
-                ...prev,
-                'first-encounter': (prev['first-encounter'] || 0) + 1,
-            }));
+            if (captureMission) {
+                setProgress(prev => ({
+                    ...prev,
+                    [captureMission.id]: (prev[captureMission.id] || 0) + 1,
+                }));
+            }
         }
 
-        // Creature Collector: count each species only once
-        if (
-            activeMissions.includes('creature-collector') &&
-            !capturedSpecies.includes(beastId)
-        ) {
+        // Different species collection missions
+        if (!capturedSpecies.includes(beastId)) {
             const updatedSpecies = [...capturedSpecies, beastId];
-
             setCapturedSpecies(updatedSpecies);
 
-            setProgress(prev => ({
-                ...prev,
-                'creature-collector': updatedSpecies.length,
-            }));
+            const collectMission = missions.find(
+                mission =>
+                    mission.type === 'collect' &&
+                    activeMissions.includes(mission.id)
+            );
+
+            if (collectMission) {
+                setProgress(prev => ({
+                    ...prev,
+                    [collectMission.id]: (prev[collectMission.id] || 0) + 1,
+                }));
+            }
         }
 
-        // Rare Discovery: capture a Rare or Extra Rare creature
-        if (
-            activeMissions.includes('rare-discovery') &&
-            (rarity === 'Rare' || rarity === 'Extra Rare')
-        ) {
-            setProgress(prev => ({
-                ...prev,
-                'rare-discovery': 1,
-            }));
+        // Rare and Extra Rare capture missions
+        if (rarity === 'Rare' || rarity === 'Extra Rare') {
+            const updatedRareCaptures = rareCaptures + 1;
+            setRareCaptures(updatedRareCaptures);
+
+            const rareMission = missions.find(
+                mission =>
+                    mission.type === 'rare' &&
+                    activeMissions.includes(mission.id)
+            );
+
+            if (rareMission) {
+                setProgress(prev => ({
+                    ...prev,
+                    [rareMission.id]: updatedRareCaptures,
+                }));
+            }
         }
     };
 
-    // Record a newly discovered exploration point
     const recordExploration = (pointId: string) => {
-        if (
-            !activeMissions.includes('the-explorer') ||
-            discoveredPoints.includes(pointId)
-        ) {
+        if (discoveredPoints.includes(pointId)) {
             return;
         }
 
         const updatedPoints = [...discoveredPoints, pointId];
-
         setDiscoveredPoints(updatedPoints);
 
-        setProgress(prev => ({
-            ...prev,
-            'the-explorer': updatedPoints.length,
-        }));
+        const exploreMission = missions.find(
+            mission =>
+                mission.type === 'explore' &&
+                activeMissions.includes(mission.id)
+        );
+
+        if (exploreMission) {
+            setProgress(prev => ({
+                ...prev,
+                [exploreMission.id]: updatedPoints.length,
+            }));
+        }
     };
 
     // Record an exploration point completed after a successful capture
@@ -305,46 +337,67 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
 
     // Claim a mission reward
     const claimReward = (missionId: string) => {
-        const mission = missions.find(item => item.id === missionId);
+        const mission = missions.find(m => m.id === missionId);
 
-        if (!mission) return;
-        if (!activeMissions.includes(missionId)) return;
-        if (claimedMissions.includes(missionId)) return;
-        if (claimingRef.current.includes(missionId)) return;
+        if (
+            !mission ||
+            !activeMissions.includes(missionId) ||
+            claimedMissions.includes(missionId) ||
+            claimingRef.current.includes(missionId) ||
+            (progress[missionId] || 0) < mission.objective
+        ) {
+            return;
+        }
 
-        const currentProgress = progress[missionId] || 0;
-
-        if (currentProgress < mission.objective) return;
-
-        // Prevent duplicate rewards
         claimingRef.current.push(missionId);
 
+        // Give XP and item rewards
         addXp(mission.reward);
 
-        mission.itemRewards?.forEach(item => {
-            addItem(item.itemId, item.quantity);
+        mission.itemRewards?.forEach(reward => {
+            addItem(reward.itemId, reward.quantity);
         });
 
+        // Mark current mission as claimed
         setClaimedMissions(prev => [...prev, missionId]);
 
-        // Remove the completed mission and unlock the next one
+        // Remove current mission from active missions
         setActiveMissions(prev => {
+            const updatedMissions = prev.filter(id => id !== missionId);
 
-            const remainingMissions = prev.filter(id => id !== missionId);
+            // Unlock the next mission in this chain
+            if (
+                mission.nextMissionId &&
+                !claimedMissions.includes(mission.nextMissionId) &&
+                !updatedMissions.includes(mission.nextMissionId)
+            ) {
+                updatedMissions.push(mission.nextMissionId);
+            }
 
+            return updatedMissions;
+        });
+
+        // Initialize progress for the next mission
+        if (mission.nextMissionId) {
             const nextMission = missions.find(
-                item =>
-                    !claimedMissions.includes(item.id) &&
-                    item.id !== missionId &&
-                    !remainingMissions.includes(item.id)
+                m => m.id === mission.nextMissionId
             );
 
             if (nextMission) {
-                remainingMissions.push(nextMission.id);
-            }
+                let initialProgress = 0;
 
-            return remainingMissions;
-        });
+                if (nextMission.type === 'explore') {
+                    initialProgress = discoveredPoints.length;
+                } else if (nextMission.type === 'rare') {
+                    initialProgress = rareCaptures;
+                }
+
+                setProgress(prev => ({
+                    ...prev,
+                    [nextMission.id]: initialProgress,
+                }));
+            }
+        }
     };
 
     return (

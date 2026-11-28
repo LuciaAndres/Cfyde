@@ -14,10 +14,8 @@ export default function MissionsScreen() {
         Complete missions to earn XP and unlock new challenges.
       </Text>
 
-      {missions.map((mission, index) => {
+      {missions.filter(mission => !claimedMissions.includes(mission.id)).map((mission, index) =>  {
         const currentProgress = progress[mission.id] || 0;
-        const isClaimed = claimedMissions.includes(mission.id);
-
         const isUnlocked = activeMissions.includes(mission.id);
 
         const isCompleted = currentProgress >= mission.objective;
@@ -45,9 +43,7 @@ export default function MissionsScreen() {
                 }).join(', ')}
               </Text>
             )}
-            {isClaimed ? (
-              <Text style={styles.status}>Reward claimed!</Text>
-            ) : !isUnlocked ? (
+            {!isUnlocked ? (
               <Text style={styles.locked}>Locked</Text>
             ) : (
               <>
