@@ -33,51 +33,62 @@ export default function EncounterScreen({ navigation, route }: RootStackScreenPr
 
   const { recordCapture, completeExplorationPoint  } = useMissions();
 
+  const [isSecondAttempt, setIsSecondAttempt] = useState(false);
+
   const selectItem = (item: Item) => {
     setSelectedItem(item);
   };   
   const capture = () => {
-    if (!selectedBeast) return;
+      if (!selectedBeast) return;
 
-    const baseProbability = selectedBeast.probability;
+      const baseProbability = selectedBeast.probability;
 
-    const finalProbability = Math.min(
-        100,
-        (baseProbability + activeBonus) * activeMultiplier
-    );
-
-    let success = Math.random() * 100 < finalProbability;
-
-    if (!success && extraAttempt) {
-        success = Math.random() * 100 < finalProbability;
-    }
-
-    if (success) {
-      addCapturedBeast(selectedBeast.id);
-      addXp(20);
-       recordCapture(
-        selectedBeast.id,
-        selectedBeast.rareza
+      const finalProbability = Math.min(
+          100,
+          (baseProbability + activeBonus) * activeMultiplier
       );
-      completeExplorationPoint(route.params.pointId);
-      Alert.alert('Capture successful!',`You captured ${selectedBeast.name}!`,[
-        {
-          text: 'OK',
-          onPress: () => navigation.goBack()
-        }
-      ]);
-    } else {
-        Alert.alert('Capture failed!',`${selectedBeast.name} escaped!`,[
-          {
-            text: 'OK',
-            onPress: () => navigation.goBack()
-          }
-        ]);
-    }
-    setActiveBonus(0);
-    setActiveMultiplier(1);
-    setExtraAttempt(false);
-    setItemUsed(false);
+
+      const success = Math.random() * 100 < finalProbability;
+
+      if (success) {
+          addCapturedBeast(selectedBeast.id);
+          addXp(20);
+
+          recordCapture(
+              selectedBeast.id,
+              selectedBeast.rareza
+          );
+
+          completeExplorationPoint(route.params.pointId);
+
+          Alert.alert(
+              'Capture successful!',
+              `You captured ${selectedBeast.name}!`,
+              [{
+                  text: 'OK',
+                  onPress: () => navigation.goBack()
+              }]
+          );
+
+      } else if (extraAttempt && !isSecondAttempt) {
+          setIsSecondAttempt(true);
+          setItemUsed(false);
+
+          Alert.alert(
+              'Second chance!',
+              `${selectedBeast.name} resisted the first attempt. You can now use another item before trying again.`
+          );
+
+      } else {
+          Alert.alert(
+              'Capture failed!',
+              `${selectedBeast.name} escaped!`,
+              [{
+                  text: 'OK',
+                  onPress: () => navigation.goBack()
+              }]
+          );
+      }
   };
   const randomCreature = () =>{
     const randomNumber = Math.floor(Math.random() * 100) + 1;
