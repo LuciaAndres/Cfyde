@@ -7,7 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
 
-export default function HomeScreen({onLogout}: { onLogout?: () => void;}) {
+export default function HomeScreen({onLogout, username, isGuest}: { onLogout?: () => void; username:string; isGuest:boolean;}) {
     const { xp, level } = usePlayer();
 
     const { progress, activeMissions } = useMissions();
@@ -19,32 +19,29 @@ export default function HomeScreen({onLogout}: { onLogout?: () => void;}) {
             <Text style={styles.title}>Cfyde</Text>
 
             <View style={styles.profile}>
-                <Text style={styles.profileTitle}>Player Profile</Text>
+                <Text style={styles.profileTitle}>{isGuest ? 'Guest Account' : username} </Text>
                 <Text>Level {level}</Text>
                 <Text>{xp} XP</Text>
             </View>
             <Pressable
                 style={styles.logoutButton}
                 onPress={() => {
-                    Alert.alert(
-                        'Exit session',
-                        'Are you sure you want to exit?',
-                        [
-                            {
-                                text: 'Cancel',
-                                style: 'cancel',
-                            },
-                            {
-                                text: 'Exit',
-                                style: 'destructive',
-                                onPress: onLogout,
-                            },
-                        ]
-                    );
+                    if (isGuest) {
+                        onLogout?.();
+                    } else {
+                        Alert.alert(
+                            'Exit session',
+                            'Are you sure you want to exit?',
+                            [
+                                { text: 'Cancel', style: 'cancel' },
+                                { text: 'Exit', style: 'destructive', onPress: onLogout },
+                            ]
+                        );
+                    }
                 }}
             >
                 <Text style={styles.logoutButtonText}>
-                    Exit session
+                    {isGuest ? 'Log in / Register' : 'Exit session'}
                 </Text>
             </Pressable>
             <View style={styles.missionsSection}>

@@ -7,7 +7,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { onAuthStateChanged, User, signOut  } from 'firebase/auth';
-import { auth } from './firebaseConfig';
+import { auth, db } from './firebaseConfig';
+import { doc, onSnapshot } from 'firebase/firestore';
 
 import AuthScreen from './Screens/AuthScreen';
 
@@ -29,7 +30,7 @@ import type { RootStackParamList } from './types';
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-function MainTabs({ onLogout }: { onLogout: () => void })  {
+function MainTabs({onLogout,username,isGuest,}: {onLogout: () => void; username: string; isGuest: boolean;}) {
   
   return (
     <Tab.Navigator
@@ -45,7 +46,9 @@ function MainTabs({ onLogout }: { onLogout: () => void })  {
     >
       <Tab.Screen
         name="Home"
-        children={() => <HomeScreen onLogout={onLogout} />}
+        children={() => ( 
+          <HomeScreen  onLogout={onLogout} username={username}isGuest={isGuest} />
+        )}
         options={{
           tabBarIcon: () => (
             <Image
@@ -98,7 +101,7 @@ function MainTabs({ onLogout }: { onLogout: () => void })  {
   );
 }
 
-function GameNavigation({ onLogout }: { onLogout: () => void }) {
+function GameNavigation({onLogout,username,isGuest,}: {onLogout: () => void; username: string; isGuest: boolean;}) {
   return (
     <PlayerProvider>
       <InventoryProvider>
@@ -106,7 +109,10 @@ function GameNavigation({ onLogout }: { onLogout: () => void }) {
           <CapturedBeastsProvider>
             <NavigationContainer>
               <Stack.Navigator screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="MainTabs" children={() => <MainTabs onLogout={onLogout} />}/>
+                <Stack.Screen name="MainTabs" children={() => (
+                        <MainTabs onLogout={onLogout} username={username} isGuest={isGuest}/>
+                    )}
+                />
                 <Stack.Screen name="Encounter" component={EncounterScreen} />
                 <Stack.Screen name="Missions" component={MissionsScreen} />
                 <Stack.Screen
@@ -126,6 +132,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [isGuest, setIsGuest] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [username, setUsername] = useState('');
   const handleLogout = async () => {
       try {
           if (auth.currentUser) {
@@ -139,12 +146,43 @@ export default function App() {
       }
   };
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setLoading(false);
-    });
+      let unsubscribeUserDoc: (() => void) | undefined;
 
-    return unsubscribe;
+      const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
+          setUser(currentUser);
+
+          if (unsubscribeUserDoc) {
+              unsubscribeUserDoc();
+              unsubscribeUserDoc = undefined;
+          }
+
+          if (currentUser) {
+              unsubscribeUserDoc = onSnapshot(
+                  doc(db, 'users', currentUser.uid),
+                  (snapshot) => {
+                      setUsername(
+                          snapshot.exists()
+                              ? snapshot.data().username || 'Player'
+                              : 'Player'
+                      );
+                      setLoading(false);
+                  },
+                  (error) => {
+                      console.log('Error loading username:', error);
+                      setUsername('Player');
+                      setLoading(false);
+                  }
+              );
+          } else {
+              setUsername('');
+              setLoading(false);
+          }
+      });
+
+      return () => {
+          unsubscribeAuth();
+          unsubscribeUserDoc?.();
+      };
   }, []);
 
   if (loading) {
@@ -161,7 +199,7 @@ export default function App() {
       <StatusBar style="auto" />
 
       {user || isGuest ? (
-        <GameNavigation onLogout={handleLogout} />
+        <GameNavigation onLogout={handleLogout} username={username} isGuest={isGuest} />
       ) : (
         <AuthScreen onGuest={() => setIsGuest(true)} />
       )}
