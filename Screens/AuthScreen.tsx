@@ -1,22 +1,13 @@
 
-import {
-    View,
-    Text,
-    TextInput,
-    Pressable,
-    StyleSheet,
-    Alert,
-    ActivityIndicator,
-} from 'react-native';
-
+import { View, Text, TextInput, Pressable, StyleSheet, Alert, ActivityIndicator,} from 'react-native';
+import { doc, setDoc } from 'firebase/firestore';
+import { auth, db } from '../firebaseConfig';
 import { useState } from 'react';
 
 import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
 } from 'firebase/auth';
-
-import { auth } from '../firebaseConfig';
 
 type AuthScreenProps = {
     onGuest: () => void;
@@ -27,9 +18,10 @@ export default function AuthScreen({ onGuest }: AuthScreenProps) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
+    const [username, setUsername] = useState('');
 
     const handleAuth = async () => {
-        if (!email.trim() || !password) {
+        if (!email.trim() || !password || (isRegistering && !username.trim())) {
             Alert.alert('Missing information', 'Enter your email and password.');
             return;
         }
@@ -38,12 +30,21 @@ export default function AuthScreen({ onGuest }: AuthScreenProps) {
             setLoading(true);
 
             if (isRegistering) {
-                await createUserWithEmailAndPassword(
+                const userCredential = await createUserWithEmailAndPassword(
                     auth,
                     email.trim(),
                     password
                 );
-            } else {
+
+                await setDoc(
+                    doc(db, 'users', userCredential.user.uid),
+                    {
+                        username: username.trim(),
+                    },
+                    { merge: true }
+                );
+
+            }else {
                 await signInWithEmailAndPassword(
                     auth,
                     email.trim(),
@@ -68,6 +69,16 @@ export default function AuthScreen({ onGuest }: AuthScreenProps) {
             <Text style={styles.heading}>
                 {isRegistering ? 'Create account' : 'Welcome back'}
             </Text>
+            
+            {isRegistering && (
+                <TextInput
+                    style={styles.input}
+                    placeholder="Username"
+                    autoCapitalize="none"
+                    value={username}
+                    onChangeText={setUsername}
+                />
+            )}
 
             <TextInput
                 style={styles.input}
