@@ -13,7 +13,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { onAuthStateChanged, User, signOut  } from 'firebase/auth';
 import { auth } from './firebaseConfig';
 
 import AuthScreen from './Screens/AuthScreen';
@@ -36,7 +36,8 @@ import type { RootStackParamList } from './types';
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-function MainTabs() {
+function MainTabs({ onLogout }: { onLogout: () => void })  {
+  
   return (
     <Tab.Navigator
       screenOptions={{
@@ -51,7 +52,7 @@ function MainTabs() {
     >
       <Tab.Screen
         name="Home"
-        component={HomeScreen}
+        children={() => <HomeScreen onLogout={onLogout} />}
         options={{
           tabBarIcon: () => (
             <Image
@@ -104,7 +105,7 @@ function MainTabs() {
   );
 }
 
-function GameNavigation() {
+function GameNavigation({ onLogout }: { onLogout: () => void }) {
   return (
     <PlayerProvider>
       <InventoryProvider>
@@ -112,7 +113,7 @@ function GameNavigation() {
           <CapturedBeastsProvider>
             <NavigationContainer>
               <Stack.Navigator screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="MainTabs" component={MainTabs} />
+                <Stack.Screen name="MainTabs" children={() => <MainTabs onLogout={onLogout} />}/>
                 <Stack.Screen name="Encounter" component={EncounterScreen} />
                 <Stack.Screen name="Missions" component={MissionsScreen} />
                 <Stack.Screen
@@ -132,7 +133,18 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [isGuest, setIsGuest] = useState(false);
   const [loading, setLoading] = useState(true);
+  const handleLogout = async () => {
+      try {
+          if (auth.currentUser) {
+              await signOut(auth);
+          }
 
+          setIsGuest(false);
+
+      } catch (error) {
+          console.log('Error signing out:', error);
+      }
+  };
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
@@ -156,7 +168,7 @@ export default function App() {
       <StatusBar style="auto" />
 
       {user || isGuest ? (
-        <GameNavigation />
+        <GameNavigation onLogout={handleLogout} />
       ) : (
         <AuthScreen onGuest={() => setIsGuest(true)} />
       )}

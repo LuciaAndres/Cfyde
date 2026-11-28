@@ -1,5 +1,5 @@
 
-import { StyleSheet, Text, View, Pressable, ScrollView } from 'react-native';
+import { StyleSheet, Text, View, Pressable, ScrollView, Alert } from 'react-native';
 import { usePlayer } from '../Context/PlayerContext';
 import { useMissions } from '../Context/MissionsContext';
 import { missions } from '../Data/missions';
@@ -7,7 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
 
-export default function HomeScreen() {
+export default function HomeScreen({onLogout}: { onLogout?: () => void;}) {
     const { xp, level } = usePlayer();
 
     const { progress, activeMissions } = useMissions();
@@ -23,7 +23,30 @@ export default function HomeScreen() {
                 <Text>Level {level}</Text>
                 <Text>{xp} XP</Text>
             </View>
-
+            <Pressable
+                style={styles.logoutButton}
+                onPress={() => {
+                    Alert.alert(
+                        'Exit session',
+                        'Are you sure you want to exit?',
+                        [
+                            {
+                                text: 'Cancel',
+                                style: 'cancel',
+                            },
+                            {
+                                text: 'Exit',
+                                style: 'destructive',
+                                onPress: onLogout,
+                            },
+                        ]
+                    );
+                }}
+            >
+                <Text style={styles.logoutButtonText}>
+                    Exit session
+                </Text>
+            </Pressable>
             <View style={styles.missionsSection}>
                 <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Active Missions</Text>
@@ -226,5 +249,17 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         alignItems: 'center',
         marginTop: 12,
+    },
+    logoutButton: {
+        backgroundColor: '#E8D8E0',
+        padding: 14,
+        borderRadius: 12,
+        alignItems: 'center',
+        marginTop: 15,
+    },
+
+    logoutButtonText: {
+        color: '#A34460',
+        fontWeight: 'bold',
     },
 });
