@@ -8,7 +8,7 @@ import type { RootStackParamList } from './types';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { getDistance, computeDestinationPoint } from 'geolib';
-import { useMissions } from '../Context/MissionsContext';
+import { useMissions, } from '../Context/MissionsContext';
 
 const MaxDistance =300;
 const GenerationRadius = 500;
@@ -47,7 +47,7 @@ export default function MapScreen() {
     const navigation =
         useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
-    const { recordExploration } = useMissions();
+    const { recordExploration , completedPoints } = useMissions();
 
     // Request location permission and start GPS updates
     useEffect(() => {
@@ -202,6 +202,9 @@ export default function MapScreen() {
     }, [location]);
 
     const encounter = (point: EncounterPoint) => {
+        if (completedPoints.includes(point.id)) {
+            return;
+        }
         if (!location) {
             Alert.alert('Oh no!', 'Unable to find your location.');
             return;
@@ -232,7 +235,7 @@ export default function MapScreen() {
     const allPoints: EncounterPoint[] = [
         ...explorationPoints,
         ...randomPoints,
-    ];
+    ].filter(point => !completedPoints.includes(point.id));
 
     return (
         <View style={styles.container}>

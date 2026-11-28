@@ -13,7 +13,7 @@ import { usePlayer } from '../Context/PlayerContext';
 import { useMissions } from '../Context/MissionsContext';
 
 
-export default function EncounterScreen({ navigation }: RootStackScreenProps<'Encounter'>){
+export default function EncounterScreen({ navigation, route }: RootStackScreenProps<'Encounter'>){
  
   //Selector de Items
   const [showItems, setShowItems] = useState(false);
@@ -31,7 +31,7 @@ export default function EncounterScreen({ navigation }: RootStackScreenProps<'En
 
   const{addXp}= usePlayer();  
 
-  const { recordCapture } = useMissions();
+  const { recordCapture, completeExplorationPoint  } = useMissions();
 
   const selectItem = (item: Item) => {
     setSelectedItem(item);
@@ -59,6 +59,7 @@ export default function EncounterScreen({ navigation }: RootStackScreenProps<'En
         selectedBeast.id,
         selectedBeast.rareza
       );
+      completeExplorationPoint(route.params.pointId);
       Alert.alert('Capture successful!',`You captured ${selectedBeast.name}!`,[
         {
           text: 'OK',
