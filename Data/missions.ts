@@ -1,4 +1,3 @@
-
 export type Mission = {
   id: string;
   title: string;
@@ -10,6 +9,7 @@ export type Mission = {
     itemId: string;
     quantity: number;
   }[];
+  
 };
 
 export const missions: Mission[] = [

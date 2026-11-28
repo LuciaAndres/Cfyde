@@ -2,8 +2,8 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 export type RootStackParamList = {
-  MainTabs: undefined; // <-- Aquí dentro vivirán las 4 pestañas (Home, Collection, Map, Inventory)
-  Encounter: undefined; // <-- La pantalla oculta a la que vas desde el mapa
+  MainTabs: undefined; 
+  Encounter: {pointId: string}; 
   Missions: undefined;
   CreatureResearch: undefined;
 };

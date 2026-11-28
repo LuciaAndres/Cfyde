@@ -10,7 +10,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { getDistance, computeDestinationPoint } from 'geolib';
 import { useMissions } from '../Context/MissionsContext';
 
-const MaxDistance =100;
+const MaxDistance =300;
 const GenerationRadius = 500;
 const RegenerationDistance = 400;
 const MinimumPointDistance = 80;
@@ -220,7 +220,10 @@ export default function MapScreen() {
 
         if (distance <= MaxDistance) {
             recordExploration(point.id);
-            navigation.navigate('Encounter');
+
+            navigation.navigate('Encounter', {
+                pointId: point.id,
+            });
         } else {
             Alert.alert('Oh no!', 'You are too far away.');
         }

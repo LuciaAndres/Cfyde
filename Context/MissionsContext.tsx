@@ -28,8 +28,10 @@ type MissionsContextType = {
     progress: Record<string, number>;
     claimedMissions: string[];
     activeMissions: string[];
+    completedPoints: string[];
     recordCapture: (beastId: string, rarity: string) => void;
     recordExploration: (pointId: string) => void;
+    completeExplorationPoint: (pointId: string) => void;
     claimReward: (missionId: string) => void;
 };
 
@@ -39,6 +41,7 @@ type MissionsData = {
     activeMissions: string[];
     capturedSpecies: string[];
     discoveredPoints: string[];
+    completedPoints: string[];
 };
 
 const MissionsContext = createContext<MissionsContextType | undefined>(undefined);
@@ -58,6 +61,7 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
 
     const [capturedSpecies, setCapturedSpecies] = useState<string[]>([]);
     const [discoveredPoints, setDiscoveredPoints] = useState<string[]>([]);
+    const [completedPoints, setCompletedPoints] = useState<string[]>([]);
 
     const [userId, setUserId] = useState<string | null>(null);
     const [authReady, setAuthReady] = useState(false);
@@ -143,16 +147,25 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
                             : []
                     );
 
+                    setCompletedPoints(
+                        Array.isArray(savedData.completedPoints)
+                            ? savedData.completedPoints
+                            : []
+                    );
+
                 } else {
                     // No saved missions: initialize defaults
                     setProgress({});
                     setClaimedMissions([]);
+
                     setActiveMissions([
                         missions[0].id,
                         missions[1].id
                     ]);
+
                     setCapturedSpecies([]);
                     setDiscoveredPoints([]);
+                    setCompletedPoints([]);
                 }
 
                 setLoadedKey(storageKey);
@@ -181,7 +194,8 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
                     claimedMissions,
                     activeMissions,
                     capturedSpecies,
-                    discoveredPoints
+                    discoveredPoints,
+                    completedPoints
                 };
 
                 if (userId) {
@@ -215,6 +229,7 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
         activeMissions,
         capturedSpecies,
         discoveredPoints,
+        completedPoints,
         authReady,
         loadedKey,
         userId
@@ -260,7 +275,6 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
 
     // Record a newly discovered exploration point
     const recordExploration = (pointId: string) => {
-
         if (
             !activeMissions.includes('the-explorer') ||
             discoveredPoints.includes(pointId)
@@ -278,9 +292,19 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
         }));
     };
 
+    // Record an exploration point completed after a successful capture
+    const completeExplorationPoint = (pointId: string) => {
+        setCompletedPoints(prev => {
+            if (prev.includes(pointId)) {
+                return prev;
+            }
+
+            return [...prev, pointId];
+        });
+    };
+
     // Claim a mission reward
     const claimReward = (missionId: string) => {
-
         const mission = missions.find(item => item.id === missionId);
 
         if (!mission) return;
@@ -329,8 +353,10 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
                 progress,
                 claimedMissions,
                 activeMissions,
+                completedPoints,
                 recordCapture,
                 recordExploration,
+                completeExplorationPoint,
                 claimReward,
             }}
         >
