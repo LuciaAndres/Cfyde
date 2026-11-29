@@ -1,16 +1,4 @@
-
-import {
-    StyleSheet,
-    Text,
-    View,
-    TextInput,
-    FlatList,
-    ActivityIndicator,
-    Image,
-    Pressable,
-    ScrollView
-} from 'react-native';
-
+import {StyleSheet, Text, View, TextInput, FlatList, ActivityIndicator, Image, Pressable, ScrollView} from 'react-native';
 import { useState, useEffect } from 'react';
 import { beasts as localBeasts } from '../Data/beasts';
 

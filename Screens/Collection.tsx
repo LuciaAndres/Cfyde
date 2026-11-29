@@ -1,4 +1,3 @@
-
 import { StyleSheet, Text, View, FlatList, Image, Pressable } from 'react-native';
 import { beasts } from '../Data/beasts';
 import { useCapturedBeasts } from '../Context/CapturedBeastsContext';

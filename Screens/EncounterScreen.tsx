@@ -233,7 +233,8 @@ export default function EncounterScreen({ navigation, route }: RootStackScreenPr
                 </Pressable>
               )}
             />
-            <Button
+            <Button 
+                color="#A66B40"
                 title="Choose item"
                 disabled={selectedItem === null}
                 onPress={useSelectedItem}
@@ -243,9 +244,9 @@ export default function EncounterScreen({ navigation, route }: RootStackScreenPr
         </RNHostView>
       </BottomSheet>
       <View style={styles.buttonsContainer}>       
-        <Button title="Items"  onPress={() => setShowItems(true)}/>  
-        <Button title='Capture' onPress={capture}/>
-        <Button title='Flee' onPress={(() => navigation.goBack())} />  
+        <Button  color="#71864F" title="Items"  onPress={() => setShowItems(true)}/>  
+        <Button color="#A66B40" title='Capture' onPress={capture}/>
+        <Button color="#A68B60"title='Flee' onPress={(() => navigation.goBack())} />  
       </View>
     
     </ImageBackground>
@@ -253,86 +254,84 @@ export default function EncounterScreen({ navigation, route }: RootStackScreenPr
 }
 
 const styles = StyleSheet.create({  
-background: {
+  background: {
+      flex: 1,
+      width: '100%',
+      height: '100%',
+  },
+
+  backgroundImage: {
+      width: '100%',
+      height: '100%',
+  },
+
+  container: {
     flex: 1,
-    width: '100%',
-    height: '100%',
-},
+    padding: 20,
+  },
 
-backgroundImage: {
-    width: '100%',
-    height: '100%',
-},
+  creatureContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    //backgroundColor: '#F8F2E6',
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: '#E9DCC5',
+    padding: 15,
+    marginBottom: 15,
+  },
 
- container: {
-  flex: 1,
-  padding: 20,
-},
+  image: {
+    width: 280,
+    height: 280,
+  },
 
-creatureContainer: {
-  flex: 1,
-  justifyContent: 'center',
-  alignItems: 'center',
-  //backgroundColor: '#F8F2E6',
-  borderRadius: 26,
-  borderWidth: 1,
-  borderColor: '#E9DCC5',
-  padding: 15,
-  marginBottom: 15,
-},
+  name: {
+    fontSize: 26,
+    fontWeight: 'bold',
+    color: '#536B4F',
+    marginTop: 15,
+    textAlign: 'center',
+  },
 
-image: {
-  width: 280,
-  height: 280,
-},
+  rarity: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#B58A69',
+    marginTop: 5,
+    backgroundColor: '#F1E5D4',
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
 
-name: {
-  fontSize: 26,
-  fontWeight: 'bold',
-  color: '#536B4F',
-  marginTop: 15,
-  textAlign: 'center',
-},
+  description: {
+    fontSize: 14,
+    color: '#887C69',
+    textAlign: 'center',
+    lineHeight: 21,
+    marginTop: 12,
+    paddingHorizontal: 8,
+  },
 
-rarity: {
-  fontSize: 15,
-  fontWeight: '600',
-  color: '#B58A69',
-  marginTop: 5,
-  backgroundColor: '#F1E5D4',
-  paddingHorizontal: 14,
-  paddingVertical: 5,
-  borderRadius: 20,
-  overflow: 'hidden',
-},
+  buttonsContainer: {
+    flexDirection: 'column',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingBottom: 60,
+  },
+  //Estilos Selector Items
 
-description: {
-  fontSize: 14,
-  color: '#887C69',
-  textAlign: 'center',
-  lineHeight: 21,
-  marginTop: 12,
-  paddingHorizontal: 8,
-},
+  disabledItem: {
+      opacity: 0.4,
+      backgroundColor: '#E8E3DA',
+  },
 
-buttonsContainer: {
-  flexDirection: 'column',
-  justifyContent: 'space-between',
-  gap: 10,
-  paddingBottom: 60,
-},
-//Estilos Selector Items
-
-disabledItem: {
-    opacity: 0.4,
-    backgroundColor: '#E8E3DA',
-},
-
-disabledItemImage: {
-    opacity: 0.5,
-},
-
-     
+  disabledItemImage: {
+      opacity: 0.5,
+  },     
   sheetContainer: {
     padding: 20,
     paddingBottom: 30,

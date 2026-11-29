@@ -1,4 +1,3 @@
-
 import { View, Text, TextInput, Pressable, StyleSheet, Alert, ActivityIndicator,} from 'react-native';
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebaseConfig';
@@ -60,11 +59,8 @@ export default function AuthScreen({ onGuest }: AuthScreenProps) {
 
     return (
         <View style={styles.container}>
-            <Text style={styles.title}>Cfyde</Text>
+            <Text style={styles.title}>Welcome to Cfyde!</Text>
 
-            <Text style={styles.subtitle}>
-                Your creature adventure begins here
-            </Text>
 
             <Text style={styles.heading}>
                 {isRegistering ? 'Create account' : 'Welcome back'}
@@ -140,63 +136,82 @@ export default function AuthScreen({ onGuest }: AuthScreenProps) {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
+        backgroundColor: '#EAD8B5',
         justifyContent: 'center',
-        padding: 25,
-        backgroundColor: '#F3EFE5',
+        padding: 24,
     },
     title: {
-        fontSize: 42,
+        fontSize: 32,
         fontWeight: 'bold',
+        color: '#65442D',
         textAlign: 'center',
-        color: '#536B4F',
+        marginBottom: 8,
     },
     subtitle: {
+        fontSize: 15,
+        color: '#8C704F',
         textAlign: 'center',
-        marginBottom: 45,
-        color: '#777',
+        marginBottom: 35,
     },
     heading: {
-        fontSize: 24,
+        fontSize: 20,
         fontWeight: 'bold',
-        marginBottom: 20,
-        textAlign: 'center',
+        color: '#536B3F',
+        marginBottom: 15,
     },
     input: {
-        backgroundColor: 'white',
-        borderRadius: 10,
-        padding: 14,
-        marginBottom: 12,
+        backgroundColor: '#F6E8C9',
+        borderWidth: 1.5,
+        borderColor: '#C6A575',
+        borderRadius: 14,
+        padding: 15,
+        marginBottom: 14,
+        color: '#65442D',
+        fontSize: 15,
     },
     mainButton: {
-        backgroundColor: '#536B4F',
-        padding: 15,
-        borderRadius: 10,
+        backgroundColor: '#A66B40',
+        paddingVertical: 16,
+        borderRadius: 15,
         alignItems: 'center',
-        marginTop: 8,
+        marginTop: 10,
+        borderWidth: 2,
+        borderColor: '#80502F',
+        borderBottomWidth: 5,
+        borderBottomColor: '#70452B',
+        elevation: 3,
     },
     mainButtonText: {
-        color: 'white',
+        color: '#FFF0D5',
+        fontSize: 15,
         fontWeight: 'bold',
+        letterSpacing: 0.5,
     },
     switchText: {
+        color: '#536B3F',
         textAlign: 'center',
-        marginTop: 18,
-        color: '#536B4F',
+        marginTop: 22,
+        fontSize: 14,
+        fontWeight: '600',
     },
     separator: {
         height: 1,
-        backgroundColor: '#CCC',
+        backgroundColor: '#C6A575',
         marginVertical: 25,
     },
     guestButton: {
-        padding: 15,
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: '#536B4F',
+        borderWidth: 2,
+        borderColor: '#71864F',
+        borderBottomWidth: 4,
+        borderBottomColor: '#536B3F',
+        backgroundColor: '#E2D6B6',
+        paddingVertical: 14,
+        borderRadius: 15,
         alignItems: 'center',
     },
     guestButtonText: {
-        color: '#536B4F',
+        color: '#536B3F',
+        fontSize: 14,
         fontWeight: 'bold',
     },
 });

@@ -1,4 +1,3 @@
-
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { missions } from '../Data/missions';
 import { useMissions } from '../Context/MissionsContext';
@@ -91,101 +90,111 @@ export default function MissionsScreen() {
   );
 }
 
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F0E8',
-    padding: 20,
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: 'bold',
-    color: '#343044',
-    marginTop: 15,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#777080',
-    marginTop: 5,
-    marginBottom: 20,
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 18,
-    marginBottom: 16,
-    elevation: 3,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  missionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#343044',
-    flex: 1,
-  },
-  reward: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#8B6BB1',
-    marginLeft: 8,
-  },
-  description: {
-    fontSize: 14,
-    color: '#777080',
-    marginTop: 8,
-    marginBottom: 15,
-  },
-  progress: {
-    fontSize: 13,
-    color: '#514866',
-    marginBottom: 7,
-  },
-  progressBackground: {
-    height: 9,
-    backgroundColor: '#E8E2ED',
-    borderRadius: 10,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: '#58bc69',
-    borderRadius: 10,
-  },
-  claimButton: {
-    backgroundColor: '#58bc69',
-    padding: 12,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 15,
-  },
-  claimText: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
-    fontSize: 14,
-  },
-  status: {
-    color: '#56866A',
-    fontWeight: 'bold',
-    marginTop: 5,
-  },
-  locked: {
-    color: '#999999',
-    fontWeight: 'bold',
-    marginTop: 5,
-  },
-  inProgress: {
-    color: '#9675B8',
-    fontWeight: '600',
-    marginTop: 12,
-  },
-  itemReward: {
-    fontSize: 13,
-    color: '#8060A5',
-    marginBottom: 12,
-    fontWeight: '600',
-  },
+    container: {
+        flex: 1,
+        backgroundColor: '#EAD8B5',
+        padding: 20,
+    },
+    title: {
+        fontSize: 30,
+        fontWeight: 'bold',
+        color: '#65442D',
+        marginTop: 15,
+    },
+    subtitle: {
+        fontSize: 14,
+        color: '#8C704F',
+        marginTop: 5,
+        marginBottom: 20,
+    },
+    card: {
+        backgroundColor: '#F6E8C9',
+        borderRadius: 16,
+        padding: 18,
+        marginBottom: 16,
+        borderWidth: 1.5,
+        borderColor: '#C6A575',
+        borderBottomWidth: 4,
+        borderBottomColor: '#B69A6B',
+        elevation: 3,
+    },
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    missionTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        color: '#425B37',
+        flex: 1,
+    },
+    reward: {
+        fontSize: 14,
+        fontWeight: 'bold',
+        color: '#A66B40',
+        marginLeft: 8,
+    },
+    description: {
+        fontSize: 14,
+        color: '#765A3E',
+        marginTop: 8,
+        marginBottom: 15,
+    },
+    progress: {
+        fontSize: 13,
+        color: '#65442D',
+        marginBottom: 7,
+    },
+    progressBackground: {
+        height: 9,
+        backgroundColor: '#DCCBA9',
+        borderRadius: 10,
+        overflow: 'hidden',
+    },
+    progressFill: {
+        height: '100%',
+        backgroundColor: '#71864F',
+        borderRadius: 10,
+    },
+    claimButton: {
+        backgroundColor: '#A66B40',
+        padding: 12,
+        borderRadius: 10,
+        alignItems: 'center',
+        marginTop: 15,
+        borderWidth: 2,
+        borderColor: '#80502F',
+        borderBottomWidth: 4,
+        borderBottomColor: '#70452B',
+    },
+    claimText: {
+        color: '#FFF0D5',
+        fontWeight: 'bold',
+        fontSize: 14,
+    },
+    status: {
+        color: '#536B3F',
+        fontWeight: 'bold',
+        marginTop: 5,
+    },
+    locked: {
+        color: '#987B5B',
+        fontWeight: 'bold',
+        marginTop: 5,
+    },
+    inProgress: {
+        color: '#A66B40',
+        fontWeight: '600',
+        marginTop: 12,
+    },
+    itemReward: {
+        fontSize: 13,
+        color: '#80502F',
+        marginBottom: 12,
+        fontWeight: '600',
+    },
 });
+

@@ -40,7 +40,7 @@ function MainTabs({onLogout,username,isGuest,}: {onLogout: () => void; username:
         headerShown: false,
         tabBarShowLabel: false,
         tabBarStyle: {
-          backgroundColor: '#f0afe5',
+          backgroundColor: '#855501a3',
           borderTopWidth: 0,
           elevation: 0,
         },
@@ -124,8 +124,8 @@ function GameNavigation({onLogout,username,isGuest,}: {onLogout: () => void; use
             <NavigationContainer>
               <Stack.Navigator screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="MainTabs" children={() => (
-                        <MainTabs onLogout={onLogout} username={username} isGuest={isGuest}/>
-                    )}
+                    <MainTabs onLogout={onLogout} username={username} isGuest={isGuest}/>
+                  )}
                 />
                 <Stack.Screen name="Encounter" component={EncounterScreen} />
                 <Stack.Screen name="Missions" component={MissionsScreen} />

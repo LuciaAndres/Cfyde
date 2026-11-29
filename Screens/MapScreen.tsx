@@ -1,4 +1,3 @@
-
 import { useEffect, useState, useRef } from 'react';
 import { StyleSheet, View, Alert } from 'react-native';
 import * as Location from 'expo-location';
