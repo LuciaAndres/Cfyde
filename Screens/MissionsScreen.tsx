@@ -152,11 +152,11 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#9675B8',
+    backgroundColor: '#58bc69',
     borderRadius: 10,
   },
   claimButton: {
-    backgroundColor: '#8060A5',
+    backgroundColor: '#58bc69',
     padding: 12,
     borderRadius: 10,
     alignItems: 'center',

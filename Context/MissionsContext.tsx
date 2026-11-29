@@ -10,7 +10,7 @@ import {
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { missions } from '../Data/missions';
+import { missions, Mission } from '../Data/missions';
 import { usePlayer } from './PlayerContext';
 import { useInventory } from './InventoryContext';
 
@@ -118,6 +118,7 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
 
                 if (!active) return;
 
+
                 if (savedData && typeof savedData === 'object') {
 
                     setRareCaptures(
@@ -125,6 +126,7 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
                             ? savedData.rareCaptures
                             : (savedData.progress?.['rare-discovery'] > 0 ? 1 : 0)
                     );
+
                     setProgress(
                         savedData.progress &&
                         typeof savedData.progress === 'object'
@@ -132,17 +134,46 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
                             : {}
                     );
 
-                    setClaimedMissions(
-                        Array.isArray(savedData.claimedMissions)
-                            ? savedData.claimedMissions
-                            : []
-                    );
+                    const savedClaimed = Array.isArray(savedData.claimedMissions)
+                        ? savedData.claimedMissions
+                        : [];
 
-                    setActiveMissions(
-                        Array.isArray(savedData.activeMissions)
-                            ? savedData.activeMissions
-                            : [missions[0].id, missions[1].id]
-                    );
+                    setClaimedMissions(savedClaimed);
+
+                    const savedActive = Array.isArray(savedData.activeMissions)
+                        ? savedData.activeMissions
+                        : [];
+
+                    const updatedActive = [...savedActive];
+
+                    const missionTypes: Mission['type'][] = [
+                        'capture',
+                        'explore',
+                        'collect',
+                        'rare',
+                    ];
+
+                    missionTypes.forEach(type => {
+                        const chain = missions.filter(
+                            mission => mission.type === type
+                        );
+
+                        const hasActiveMission = chain.some(
+                            mission => updatedActive.includes(mission.id)
+                        );
+
+                        if (!hasActiveMission) {
+                            const nextMission = chain.find(
+                                mission => !savedClaimed.includes(mission.id)
+                            );
+
+                            if (nextMission) {
+                                updatedActive.push(nextMission.id);
+                            }
+                        }
+                    });
+
+                    setActiveMissions(updatedActive);
 
                     setCapturedSpecies(
                         Array.isArray(savedData.capturedSpecies)
@@ -167,15 +198,19 @@ export function MissionsProvider({ children }: { children: ReactNode }) {
                     setProgress({});
                     setClaimedMissions([]);
                     setRareCaptures(0);
+
                     setActiveMissions([
-                        missions[0].id,
-                        missions[1].id
+                        'first-encounter',
+                        'the-explorer',
+                        'creature-collector',
+                        'rare-discovery',
                     ]);
 
                     setCapturedSpecies([]);
                     setDiscoveredPoints([]);
                     setCompletedPoints([]);
                 }
+
 
                 setLoadedKey(storageKey);
 

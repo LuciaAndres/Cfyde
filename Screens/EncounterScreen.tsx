@@ -199,21 +199,37 @@ export default function EncounterScreen({ navigation, route }: RootStackScreenPr
             <Text style={styles.sheetTitle}> Choose an item </Text>
             <Text style={styles.sheetSubtitle}> Select an item to use during the capture.</Text>
             <FlatList
-              data={currentItems.filter(item => item.quantity > 0)}
+              data={currentItems}
               numColumns={3}
               keyExtractor={(item) => item.id}
               columnWrapperStyle={styles.itemsRow}
               renderItem={({ item }) => (
-                <Pressable style={[ styles.itemCard,selectedItem?.id === item.id && styles.selectedItem]} onPress={() => selectItem(item)}>
-                  {item.image ? (
-                    <Image source={item.image} style={styles.itemImage} resizeMode="contain"/>
-                  ) : (
-                    <View style={styles.imagePlaceholder}>
-                      <Text>?</Text>
-                    </View>
-                  )}
-                  <Text style={styles.itemName}>{item.name}</Text>
-                  <Text style={styles.itemQuantity}> x{item.quantity} </Text>
+                <Pressable
+                    style={[
+                        styles.itemCard,
+                        selectedItem?.id === item.id && styles.selectedItem,
+                        item.quantity <= 0 && styles.disabledItem,
+                    ]}
+                    disabled={item.quantity <= 0}
+                    onPress={() => selectItem(item)}
+                >
+                    {item.image ? (
+                        <Image
+                            source={item.image}
+                            style={[
+                                styles.itemImage,
+                                item.quantity <= 0 && styles.disabledItemImage,
+                            ]}
+                            resizeMode="contain"
+                        />
+                    ) : (
+                        <View style={styles.imagePlaceholder}>
+                            <Text>?</Text>
+                        </View>
+                    )}
+
+                    <Text style={styles.itemName}>{item.name}</Text>
+                    <Text style={styles.itemQuantity}> x{item.quantity} </Text>
                 </Pressable>
               )}
             />
@@ -305,12 +321,18 @@ buttonsContainer: {
   gap: 10,
   paddingBottom: 60,
 },
+//Estilos Selector Items
 
+disabledItem: {
+    opacity: 0.4,
+    backgroundColor: '#E8E3DA',
+},
 
+disabledItemImage: {
+    opacity: 0.5,
+},
 
-
-  //Estilos Selector Items
-    
+     
   sheetContainer: {
     padding: 20,
     paddingBottom: 30,

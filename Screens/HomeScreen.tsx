@@ -16,8 +16,6 @@ export default function HomeScreen({onLogout, username, isGuest}: { onLogout?: (
 
     return (
         <ScrollView style={styles.container}>
-            <Text style={styles.title}>Cfyde</Text>
-
             <View style={styles.profile}>
                 <Text style={styles.profileTitle}>{isGuest ? 'Guest Account' : username} </Text>
                 <Text>Level {level}</Text>
