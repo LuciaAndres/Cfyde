@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Image, Pressable, StyleSheet, Alert, ScrollView,} from 'react-native';
 
 import ViewShot from 'react-native-view-shot';
@@ -23,6 +23,15 @@ export default function PhotosScreen() {
 
     const photoViewRef = useRef<any>(null);
     const [photoUri, setPhotoUri] = useState<string | null>(null);
+
+    const [photos, setPhotos] = useState<MediaLibrary.Asset[]>([]);
+    const [galleryPermission, setGalleryPermission] = useState(false);
+
+    const [activeTab, setActiveTab] = useState<'camera' | 'gallery'>('camera');
+
+    useEffect(() => {
+        loadPhotos();
+    }, []);
 
     const availableBeasts = beasts.filter(beast =>
         capturedBeasts.some(
@@ -71,11 +80,52 @@ export default function PhotosScreen() {
 
             Alert.alert('Photo saved!', 'Your photo has been saved.');
 
+            await loadPhotos();
+
             setPhotoUri(null);
 
         } catch (error) {
             console.log('Error saving photo:', error);
             Alert.alert('Error', 'Could not save the photo.');
+        }
+    };
+
+    const loadPhotos = async () => {
+        try {
+            let permission = await MediaLibrary.getPermissionsAsync(
+                false,
+                ['photo']
+            );
+
+            if (!permission.granted) {
+                permission = await MediaLibrary.requestPermissionsAsync(
+                    false,
+                    ['photo']
+                );
+            }
+
+            console.log('Gallery permission:', permission);
+
+            if (!permission.granted) {
+                setGalleryPermission(false);
+                return;
+            }
+
+            setGalleryPermission(true);
+
+            const result = await MediaLibrary.getAssetsAsync({
+                mediaType: MediaLibrary.MediaType.photo,
+                first: 100,
+                sortBy: [MediaLibrary.SortBy.creationTime],
+            });
+
+            console.log('Photos found:', result.totalCount);
+            console.log('Photo assets:', result.assets);
+
+            setPhotos(result.assets);
+
+        } catch (error) {
+            console.log('Error loading photos:', error);
         }
     };
 
@@ -108,129 +158,180 @@ export default function PhotosScreen() {
 
     return (
         <View style={styles.container}>
-            {photoUri ? (
-                <ViewShot
-                    ref={photoViewRef}
-                    style={styles.camera}
-                    options={{
-                        format: 'jpg',
-                        quality: 0.9,
+            <View style={styles.tabContainer}>
+                <Pressable
+                    style={[
+                        styles.tabButton,
+                        activeTab === 'camera' && styles.activeTab,
+                    ]}
+                    onPress={() => setActiveTab('camera')}
+                >
+                    <Text style={styles.tabText}>Camera</Text>
+                </Pressable>
+
+                <Pressable
+                    style={[
+                        styles.tabButton,
+                        activeTab === 'gallery' && styles.activeTab,
+                    ]}
+                    onPress={() => {
+                        setActiveTab('gallery');
+                        loadPhotos();
                     }}
                 >
-                    <View style={styles.photoPreview}>
-                        <Image
-                            source={{ uri: photoUri }}
-                            style={StyleSheet.absoluteFill}
-                            resizeMode="cover"
-                        />
+                    <Text style={styles.tabText}>Gallery</Text>
+                </Pressable>
+            </View>
 
-                        {selectedBeast && (
-                            <Image
-                                source={selectedBeast.Image}
-                                style={styles.beastOverlay}
-                                resizeMode="contain"
+            {activeTab === 'camera' ? (
+                <>
+                    {photoUri ? (
+                        <ViewShot
+                            ref={photoViewRef}
+                            style={styles.camera}
+                            options={{
+                                format: 'jpg',
+                                quality: 0.9,
+                            }}
+                        >
+                            <View style={styles.photoPreview}>
+                                <Image
+                                    source={{ uri: photoUri }}
+                                    style={styles.absoluteFill}
+                                    resizeMode="cover"
+                                />
+
+                                {selectedBeast && (
+                                    <Image
+                                        source={selectedBeast.Image}
+                                        style={styles.beastOverlay}
+                                        resizeMode="contain"
+                                    />
+                                )}
+                            </View>
+                        </ViewShot>
+                    ) : (
+                        <View style={styles.camera}>
+                            <CameraView
+                                ref={cameraRef}
+                                style={styles.absoluteFill}
+                                facing="front"
                             />
-                        )}
-                    </View>
-                </ViewShot>
-            ) : (
-                <View style={styles.camera}>
-                    <CameraView
-                        ref={cameraRef}
-                        style={StyleSheet.absoluteFill}
-                        facing="front"
-                    />
 
-                    {selectedBeast && (
-                        <Image
-                            source={selectedBeast.Image}
-                            style={styles.beastOverlay}
-                            resizeMode="contain"
-                        />
+                            {selectedBeast && (
+                                <Image
+                                    source={selectedBeast.Image}
+                                    style={styles.beastOverlay}
+                                    resizeMode="contain"
+                                />
+                            )}
+                        </View>
                     )}
-                </View>
-            )}
 
-            <View style={styles.bottomPanel}>
-                <Text style={styles.title}>
-                    Take a photo with your creatures!
-                </Text>
-
-                {availableBeasts.length > 0 ? (
-                    <>
-                        <Text style={styles.subtitle}>
-                            Choose your companion
+                    <View style={styles.bottomPanel}>
+                        <Text style={styles.title}>
+                            Take a photo with your creatures!
                         </Text>
 
-                        {!photoUri && (
-                            <ScrollView
-                                horizontal
-                                showsHorizontalScrollIndicator={false}
-                                contentContainerStyle={styles.beastList}
-                            >
-                                {availableBeasts.map(beast => (
-                                    <Pressable
-                                        key={beast.id}
-                                        style={[
-                                            styles.beastCard,
-                                            selectedBeastId === beast.id &&
-                                                styles.selectedCard,
-                                        ]}
-                                        onPress={() =>
-                                            setSelectedBeastId(beast.id)
-                                        }
-                                    >
-                                        <Image
-                                            source={beast.Image}
-                                            style={styles.beastThumbnail}
-                                            resizeMode="contain"
-                                        />
+                        {availableBeasts.length > 0 ? (
+                            <>
+                                <Text style={styles.subtitle}>
+                                    Choose your companion
+                                </Text>
 
-                                        <Text style={styles.beastName}>
-                                            {beast.name}
+                                {!photoUri && (
+                                    <ScrollView
+                                        horizontal
+                                        showsHorizontalScrollIndicator={false}
+                                        contentContainerStyle={styles.beastList}
+                                    >
+                                        {availableBeasts.map(beast => (
+                                            <Pressable
+                                                key={beast.id}
+                                                style={[
+                                                    styles.beastCard,
+                                                    selectedBeastId === beast.id &&
+                                                        styles.selectedCard,
+                                                ]}
+                                                onPress={() =>
+                                                    setSelectedBeastId(beast.id)
+                                                }
+                                            >
+                                                <Image
+                                                    source={beast.Image}
+                                                    style={styles.beastThumbnail}
+                                                    resizeMode="contain"
+                                                />
+
+                                                <Text style={styles.beastName}>
+                                                    {beast.name}
+                                                </Text>
+                                            </Pressable>
+                                        ))}
+                                    </ScrollView>
+                                )}
+
+                                {photoUri ? (
+                                    <>
+                                        <Pressable
+                                            style={styles.takePhotoButton}
+                                            onPress={savePhoto}
+                                        >
+                                            <Text style={styles.takePhotoText}>
+                                                Save Photo
+                                            </Text>
+                                        </Pressable>
+
+                                        <Pressable
+                                            style={styles.retakeButton}
+                                            onPress={() => setPhotoUri(null)}
+                                        >
+                                            <Text style={styles.takePhotoText}>
+                                                Retake
+                                            </Text>
+                                        </Pressable>
+                                    </>
+                                ) : (
+                                    <Pressable
+                                        style={styles.takePhotoButton}
+                                        onPress={takePhoto}
+                                    >
+                                        <Text style={styles.takePhotoText}>
+                                            Take Photo
                                         </Text>
                                     </Pressable>
-                                ))}
-                            </ScrollView>
-                        )}
-
-                        {photoUri ? (
-                            <>
-                                <Pressable
-                                    style={styles.takePhotoButton}
-                                    onPress={savePhoto}
-                                >
-                                    <Text style={styles.takePhotoText}>
-                                        Save Photo
-                                    </Text>
-                                </Pressable>
-
-                                <Pressable
-                                    style={styles.retakeButton}
-                                    onPress={() => setPhotoUri(null)}
-                                >
-                                    <Text style={styles.takePhotoText}>
-                                        Retake
-                                    </Text>
-                                </Pressable>
+                                )}
                             </>
                         ) : (
-                            <Pressable
-                                style={styles.takePhotoButton}
-                                onPress={takePhoto}
-                            >
-                                <Text style={styles.takePhotoText}>
-                                    Take Photo
-                                </Text>
-                            </Pressable>
+                            <Text style={styles.subtitle}>
+                                Capture a creature first to take photos with it!
+                            </Text>
                         )}
-                    </>
-                ) : (
-                    <Text style={styles.subtitle}>
-                        Capture a creature first to take photos with it!
-                    </Text>
-                )}
-            </View>
+                    </View>
+                </>
+            ) : (
+                <ScrollView
+                    style={{ flex: 1 }}
+                    contentContainerStyle={styles.galleryContainer}
+                >
+                    {photos.length > 0 ? (
+                        <View style={styles.galleryGrid}>
+                            {photos.map(photo => (
+                                <Image
+                                    key={photo.id}
+                                    source={{ uri: photo.uri }}
+                                    style={styles.galleryImage}
+                                    resizeMode="cover"
+                                />
+                            ))}
+                        </View>
+                    ) : (
+                        <Text style={styles.subtitle}>
+                            No photos yet. Take your first photo!
+                        </Text>
+                    )}
+                </ScrollView>
+            )}
         </View>
     );
 }
@@ -339,5 +440,51 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         marginTop: 10,
         alignItems: 'center',
+    },
+    tabContainer: {
+        flexDirection: 'row',
+        backgroundColor: '#292929',
+    },
+
+    tabButton: {
+        flex: 1,
+        padding: 15,
+        alignItems: 'center',
+    },
+
+    activeTab: {
+        backgroundColor: '#536B50',
+        borderBottomWidth: 3,
+        borderBottomColor: '#A8D5A2',
+    },
+
+    tabText: {
+        color: 'white',
+        fontSize: 16,
+        fontWeight: 'bold',
+    },
+
+    galleryContainer: {
+        padding: 8,
+    },
+
+    galleryGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+    },
+
+    galleryImage: {
+        width: '49%',
+        aspectRatio: 1,
+        marginBottom: 8,
+        borderRadius: 10,
+    },
+    absoluteFill: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
     },
 });
