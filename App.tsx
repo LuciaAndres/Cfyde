@@ -27,6 +27,7 @@ import { PlayerProvider } from './Context/PlayerContext';
 import { MissionsProvider } from './Context/MissionsContext';
 
 import type { RootStackParamList } from './types';
+import { useFonts } from 'expo-font';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -101,6 +102,14 @@ function MainTabs({onLogout,username,isGuest,}: {onLogout: () => void; username:
       <Tab.Screen
           name="Photos"
           component={PhotosScreen}
+          options={{
+          tabBarIcon: () => (
+            <Image
+              source={require('./assets/imagenes/camara.png')}
+              style={{ width: 85, height: 95 }}
+            />
+          ),
+        }}
       />
     </Tab.Navigator>
   );
@@ -138,6 +147,9 @@ export default function App() {
   const [isGuest, setIsGuest] = useState(false);
   const [loading, setLoading] = useState(true);
   const [username, setUsername] = useState('');
+  const [fontsLoaded] = useFonts({
+    MatchaStyle: require('./assets/fonts/MatchaStyle.ttf'),
+  });
   const handleLogout = async () => {
       try {
           if (auth.currentUser) {
@@ -190,7 +202,7 @@ export default function App() {
       };
   }, []);
 
-  if (loading) {
+  if (loading || !fontsLoaded) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#536B4F" />
