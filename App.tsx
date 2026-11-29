@@ -19,6 +19,7 @@ import MapScreen from './Screens/MapScreen';
 import EncounterScreen from './Screens/EncounterScreen';
 import MissionsScreen from './Screens/MissionsScreen';
 import CreatureResearchScreen from './Screens/CreatureResearchScreen';
+import PhotosScreen from './Screens/PhotoScreen';
 
 import { InventoryProvider } from './Context/InventoryContext';
 import { CapturedBeastsProvider } from './Context/CapturedBeastsContext';
@@ -96,6 +97,10 @@ function MainTabs({onLogout,username,isGuest,}: {onLogout: () => void; username:
             />
           ),
         }}
+      />
+      <Tab.Screen
+          name="Photos"
+          component={PhotosScreen}
       />
     </Tab.Navigator>
   );
